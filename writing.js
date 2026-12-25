@@ -81,9 +81,12 @@ function startStroke(event){
   }
 }
 
-const writingThreshold=65
+function writingThreshold(){
+  return notebook.guide ? 80 : 50
+}
 function passedWriting(key){
-  return (notebook.scores.get(key)?.score??0)>=writingThreshold
+  const result=notebook.scores.get(key)
+  return !!result && result.score >= (key.startsWith(step+'-') ? writingThreshold() : result.threshold ?? writingThreshold())
 }
 function readyCard(i){
   return notebook.hidden || targets(day.cards[i]).every((_,j)=>passedWriting(i+'-'+j))
@@ -184,11 +187,14 @@ function updateWriting(){
     for(const d of strokes)pen.stroke(new Path2D(d))
     notebook.scores.set(key,compareWriting(writingMask(ctx),writingMask(pen)))
   }else notebook.scores.delete(key)
+  for(const [id,entry] of notebook.scores){
+    if(id.startsWith(step+'-'))entry.threshold=writingThreshold()
+  }
   const result=notebook.scores.get(key)
   const label=document.querySelector('.penScore')
   label.classList.toggle('passed',passedWriting(key))
-  label.textContent=!result?'Viết đạt ít nhất '+writingThreshold+'% cho từng chữ.':
-    result.score+'% · Cần '+writingThreshold+'% · '+(passedWriting(key)?'Đạt':result.hint)
+  label.textContent=!result?'Viết đạt ít nhất '+writingThreshold()+'% cho từng chữ.':
+    result.score+'% · Cần '+writingThreshold()+'% · '+(passedWriting(key)?'Đạt':result.hint)
   document.querySelectorAll('.letters button').forEach((btn,i)=>btn.classList.toggle('checked',passedWriting(step+'-'+i)))
   document.querySelector('.nextCard').disabled=!readyCard(step)
   document.querySelector('.endStudy').disabled=!readyLesson()
