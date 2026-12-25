@@ -2,7 +2,7 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const assert=require('node:assert/strict')
 const localStorage={mochi1:JSON.stringify({known:['花'],saved:['水'],lesson:2,index:1})}
-const source=['curriculum.js','writing-model.js','writing.js','course.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const source=['curriculum.js','writing-model.js','writing.js','course.js','n5.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
 function session(test){
   vm.runInNewContext(source+'\n'+test,{assert,console,localStorage,app:{},notice:{},window:{scrollTo(){}},
     document:{querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})}})
@@ -144,3 +144,23 @@ line.fill(1,45050,45250)
 assert(compareWriting(ref,line).score<50)
 console.log('Shift, scale and missing stroke passed')
 `)
+session(`
+show(4)
+assert.equal(lexicon.length,160)
+for(const t of n5Items){
+  assert(t.prompt&&t.correct&&t.why&&t.others.length>=2)
+  assert(!t.others.includes(t.correct))
+}
+beginN5(-1)
+assert.equal(runN5.length,27)
+for(const item of runN5){
+  assert.equal(item.choices.length,new Set(item.choices).size)
+  answerN5(item.choices.findIndex(x=>posN5===0?x!==item.correct:x===item.correct))
+  posN5++;render()
+}
+beginN5(-2)
+assert.equal(runN5.length,1)
+answerN5(runN5[0].choices.indexOf(runN5[0].correct))
+console.log(n5Items.length,'N5 items passed')
+`)
+session(`show(4);assert(app.innerHTML.includes('27 / 566'))`)

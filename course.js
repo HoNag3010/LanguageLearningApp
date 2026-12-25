@@ -197,6 +197,7 @@ function result(){
   ${errors.map(t=>`<div class="line">${t.c?audioBtn(t.c.jp):''}<div><b>${t.c?courseText(t.c):t.source.detail.prompt}</b><p>Bạn chọn ${t.choice} · Đáp án đúng là ${t.correct}</p>${t.c?'':passage(t.source,true,true)}</div></div>`).join('')}
   <div class="actions">${!practice&&pass&&day.day<90?'<button class="primary" onclick="openDay(day.day+1)">Ngày tiếp theo</button>':''}
   ${practice?'<button class="secondary" onclick="go(\'home\')">Về lộ trình</button>':'<button class="secondary" onclick="openDay(day.day)">Học lại</button>'}
+  ${!practice&&day.day>=21?'<button class="secondary" onclick="beginN5('+dailyN5(day.day)+')">Luyện thêm N5</button>':''}
   ${dueCards().length?'<button class="secondary" onclick="startQuiz(true)">Ôn thẻ đến hạn</button>':''}</div></section>`
 }
 function renderCourse(){

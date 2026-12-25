@@ -29,6 +29,7 @@ function move(n){state.index=(state.index+n+8)%8;back=false;render()}
 function selectLesson(i){state.lesson=i;state.index=0;show(0)}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function show(i){
+if(i===4)runN5=[]
 if(i===3) courseView='home'
 mode=i;back=false;if(i===1){questions=shuffle(lessons[state.lesson].words);q=score=0;prepare()}render()}
 function prepare(){answer='';if(q<8)choices=shuffle([questions[q],...shuffle(questions.filter(x=>x!==questions[q])).slice(0,3)])}
@@ -45,6 +46,7 @@ function render(){
 notice.textContent='';persist()
 const l=lessons[state.lesson], [w,r,v]=current(),known=state.known.includes(w)
 document.querySelectorAll('nav button').forEach((b,i)=>b.className=Number(b.dataset.mode)===mode?'active':'')
+if(mode===4){renderN5();return}
 if(mode===3){renderCourse();return}
 if(mode===2){
 const saved=lessons.flatMap(x=>x.words).filter(x=>state.saved.includes(x[0]))
@@ -58,5 +60,5 @@ app.innerHTML=`<h1>Học từ vựng</h1><p>Tiếng Nhật sơ cấp · N5</p><d
 <div class="controls row"><button class="circle" aria-label="Thẻ trước" onclick="move(-1)">${icon(4)}</button><button class="secondary" onclick="if(state.known.includes(current()[0]))state.known=state.known.filter(x=>x!==current()[0]);move(1)">Ôn lại</button><button class="primary" onclick="if(!state.known.includes(current()[0]))state.known.push(current()[0]);move(1)">${icon(6)} ${known?'Đã nhớ':'Đã thuộc'}</button><button class="circle" aria-label="Thẻ sau" onclick="move(1)">${icon(3)}</button></div></section>
 <aside><h2>Chủ đề</h2><p>Đã thuộc ${state.known.length} / 40 từ</p><progress value="${state.known.length}" max="40"></progress>${lessons.map((x,i)=>`<button class="lesson ${i===state.lesson?'active':''}" onclick="selectLesson(${i})"><span class="tile" style="--bg:${x.color}">${x.emoji}</span><span>${x.name}<small>${x.words.filter(a=>state.known.includes(a[0])).length} / 8 từ</small></span>${icon(3)}</button>`).join('')}</aside></div>`
 }
-document.querySelector('.lang').insertAdjacentHTML('beforebegin',['Lộ trình','Thẻ học','Kiểm tra','Đã lưu'].map((x,n)=>{const i=(n+3)%4;return `<button data-mode="${i}" onclick="show(${i})">${i===3?'◷':icon(i)}${x}</button>`}).join(''))
+document.querySelector('.lang').insertAdjacentHTML('beforebegin',['Lộ trình','Thẻ học','Kiểm tra','Đã lưu','N5'].map((x,n)=>{const i=n===4?4:(n+3)%4;return `<button data-mode="${i}" onclick="show(${i})">${i===4?'':i===3?'◷':icon(i)}${x}</button>`}).join(''))
 render()
