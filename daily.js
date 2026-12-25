@@ -119,7 +119,7 @@ function dailyPanel(){
   <details class="memory"><summary>Từ vựng ngày ${day.day}</summary>
   ${plan.words.map(i=>{
     const [jp,kana,vi]=lexicon[i]
-    return `<div class="entry row">${audioBtn(kana)}<b lang="ja">${jp===kana?jp:'<ruby>'+jp+'<rt>'+kana+'</rt></ruby>'}</b><span>${vi} ${state.n5?.['2-'+i]?'✓':''}</span></div>`
+    return `<div class="entry row">${audioBtn(kana)}<b lang="ja">${jp===kana?jp:'<ruby>'+jp+'<rt>'+kana+'</rt></ruby>'}${roma(kana)}</b><span>${vi} ${state.n5?.['2-'+i]?'✓':''}</span></div>`
   }).join('')}</details>
   <details class="memory"><summary>Ngữ pháp và ví dụ</summary>${plan.rules.map(t=>`<div class="reviewItem"><b lang="ja">${t.prompt.replace('（　）',t.correct)}</b><p>${t.why}</p></div>`).join('')}</details>
   <button class="secondary" onclick="startDaily()">Luyện N5 ngày ${day.day} · ${dailySet(day.day).length} câu</button></section>`
@@ -136,17 +136,27 @@ function resumeDaily(){
 }
 
 function checkDailyUnlock(){
-  const p=state.path,n=day.day
-  if(n===p.done+1 && p.best[n]>=80 && p.dailyBest?.[n]>=80)p.done=n
+  const p=state.path
+  while(p.done<course.length){
+    const n=p.done+1
+    if(!partDone(n,'main')||!partDone(n,'n5'))break
+    p.done=n
+  }
+}
+function partDone(n,part){
+  const p=state.path
+  return !!p.skips?.[n]?.[part] || (part==='main'?p.best[n]:p.dailyBest?.[n])>=80
 }
 function dailyGrade(){
   return Math.floor(100*runN5.filter(t=>t.answer===t.correct).length/runN5.length)
 }
 function dailyStatus(){
   const n=day.day,p=state.path
-  const format=score=>score==null?'chưa thi':score+'%'+(score>=80?' ✓':'')
-  return `<p><b>Điểm cao nhất</b> · Bài chính ${format(p.best[n])} · N5 ${format(p.dailyBest?.[n])}</p>
-  <p>${p.done>=n?'Ngày này đã hoàn thành.':'Mỗi phần cần đạt ít nhất 80% để mở khóa. Chọn “Đã học” để bỏ qua cả ngày.'}</p>`
+  const format=(part,score)=>score>=80?score+'% ✓':p.skips?.[n]?.[part]?'Đã học ✓':score==null?'chưa thi':score+'%'
+  const skip=(part,title)=>partDone(n,part)?'':`<button class="secondary learned" onclick="markLearned(false,'${part}')">Đã học ${title}</button>`
+  return `<p><b>Bài chính</b> · ${format('main',p.best[n])}　<b>N5</b> · ${format('n5',p.dailyBest?.[n])}</p>
+  ${p.done>=n?'<p>Ngày này đã hoàn thành.</p>':`<p>Mỗi phần cần đạt 80% hoặc được đánh dấu đã học.</p>
+  <div class="actions">${skip('main','bài chính')}${skip('n5','N5')}</div>`}`
 }
 function dailyResult(){
   const n=day.day,unlocked=state.path.done>=n
@@ -154,5 +164,5 @@ function dailyResult(){
   ${unlocked?'<button class="primary" onclick="dailyRun=false;mode=3;'+(n<90?'openDay(day.day+1)':'go(\'home\')')+'">'+(n<90?'Ngày tiếp theo':'Về lộ trình')+'</button>':''}
   ${dailyGrade()<80?'<button class="primary" onclick="startDaily()">Luyện lại N5</button>':''}
   <button class="secondary" onclick="resumeDaily()">Tiếp tục bài ngày ${n}</button>
-  ${unlocked?'':'<button class="secondary learned" onclick="dailyRun=false;mode=3;markLearned(false)">Đã học</button>'}`
+  `
 }

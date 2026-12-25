@@ -361,7 +361,7 @@ function renderN5(){
     <p>Câu ${posN5+1} / ${runN5.length}</p>
     <progress max="${runN5.length}" value="${posN5+1}"></progress>
     ${t.s===5?'<p>Sắp xếp bốn cụm thành câu rồi chọn cụm ở vị trí ★.</p>':''}
-    <div class="n5text" lang="ja">${prompt}</div>${word?audioBtn(word[1]):''}
+    <div class="n5text" lang="ja">${prompt}</div>${word?roma(word[1])+audioBtn(word[1]):''}
     ${sound?audioBtn(sound)+`<details><summary>Xem lời thoại</summary><p lang="ja">${sound}</p></details>`:''}
     <div class="options">${t.choices.map((v,i)=>`<button class="secondary ${done?(v===t.correct?'good':v===t.answer?'bad':''):''}" onclick="answerN5(${i})">${v}</button>`).join('')}</div>
     ${done?`<h2>${t.answer===t.correct?'Chính xác!':'Đáp án đúng là '+t.correct}</h2><p>${t.why}</p>

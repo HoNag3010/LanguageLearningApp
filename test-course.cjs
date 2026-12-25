@@ -2,7 +2,7 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const assert=require('node:assert/strict')
 const localStorage={mochi1:JSON.stringify({known:['花'],saved:['水'],lesson:2,index:1})}
-const source=['curriculum.js','writing-model.js','writing.js','course.js','n5-extra.js','exam.js','n5.js','daily.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const source=['curriculum.js','writing-model.js','writing.js','course.js','n5-extra.js','exam.js','n5.js','daily.js','display.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
 function session(test){
   vm.runInNewContext(source+'\n'+test,{assert,console,setInterval:()=>1,clearInterval:()=>{},localStorage,app:{},notice:{},window:{scrollTo(){}},
     document:{querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})}})
@@ -75,11 +75,19 @@ markLearned(true)
 assert.equal(state.path.done,0)
 window.confirm=()=>true
 markLearned(true)
+assert.equal(state.path.done,0)
+for(let n=1;n<=10;n++){
+  openDay(n)
+  assert(partDone(n,'main')&&!partDone(n,'n5'))
+  markLearned(false,'n5')
+}
 assert.equal(state.path.done,10)
 assert.equal(phase,1)
 assert.equal(state.path.streak,0)
 assert(app.innerHTML.includes('0 XP'))
 openDay(11)
+markLearned(false,'n5')
+assert.equal(state.path.done,10)
 markLearned(false)
 assert.equal(state.path.done,11)
 `)
@@ -264,7 +272,32 @@ for(const item of quiz){
 assert.equal(state.path.done,1)
 openDay(2)
 markLearned(false)
+assert.equal(state.path.done,1)
+markLearned(false,'n5')
 assert.equal(state.path.done,2)
 assert.equal(state.path.dailyBest[2],undefined)
 console.log('N5 first, retry, reload and bypass passed')
+`)
+localStorage.mochi1='{}'
+session(`
+openDay(1)
+markLearned(false,'main')
+assert.equal(state.path.done,0)
+assert(!partDone(1,'n5'))
+startDaily()
+for(const t of runN5){answerN5(t.choices.indexOf(t.correct));posN5++}
+assert.equal(state.path.done,1)
+resumeDaily()
+openDay(2)
+markLearned(false,'n5')
+assert.equal(state.path.done,1)
+notebook.hidden=true
+startQuiz(false)
+for(const t of quiz){choose(t.options.indexOf(t.correct));advance()}
+assert.equal(state.path.done,2)
+for(const [,kana] of lexicon)assert(/^[a-z' ]+$/.test(romanize(kana)),kana)
+assert.equal(romanize('きって'),'kitte')
+assert.equal(romanize('しゃしん'),'shashin')
+assert.equal(romanize('コーヒー'),'koohii')
+console.log('Independent skips and romaji passed')
 `)

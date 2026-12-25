@@ -111,7 +111,7 @@ function referencePage(){
   const groups=[['Từ cơ bản',lexicon.slice(0,160)],...extraWords]
   return '<button class="return" onclick="show(4)">‹ Luyện N5</button>'+(n5View==='words'?
     `<h1>Sổ từ N5</h1><input class="searchN5" placeholder="Tìm tiếng Nhật hoặc nghĩa tiếng Việt" oninput="filterWords(this.value)">
-    ${groups.map(([name,words])=>`<details class="memory vocab"><summary>${name} · ${words.length}</summary>${words.map(([jp,kana,vi])=>`<div class="entry row">${audioBtn(kana)}<b lang="ja">${jp}<small>${kana===jp?'':kana}</small></b>${vi}</div>`).join('')}</details>`).join('')}`:
+    ${groups.map(([name,words])=>`<details class="memory vocab"><summary>${name} · ${words.length}</summary>${words.map(([jp,kana,vi])=>`<div class="entry row">${audioBtn(kana)}<b lang="ja">${jp}<small>${kana===jp?'':kana}</small>${roma(kana)}</b>${vi}</div>`).join('')}</details>`).join('')}`:
     `<h1>Ngữ pháp qua ví dụ</h1><button class="primary" onclick="n5View='';beginN5(4)">Luyện 10 câu</button>${bank[4].map(t=>`<details class="memory"><summary>${t.prompt}</summary><b>${t.prompt.replace('（　）',t.correct)}</b><p>${t.why}</p></details>`).join('')}`)
 }
 function filterWords(value){

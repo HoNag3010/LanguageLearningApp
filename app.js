@@ -21,6 +21,7 @@ const icon=(i,fill=false)=>`<svg viewBox="0 0 24 24" fill="${fill?'#ef5967':'non
 let state={known:[],saved:[],lesson:0,index:0}
 try{Object.assign(state,JSON.parse(localStorage.mochi1||'{}'))}catch{}
 initCourse()
+applyDisplay()
 let mode=3,back=false,score=0,q=0,answer='',choices=[],questions=[]
 const current=()=>lessons[state.lesson].words[state.index]
 function persist(){try{localStorage.mochi1=JSON.stringify(state)}catch{notice.textContent='Không thể lưu tiến độ trên trình duyệt này.'}}

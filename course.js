@@ -35,20 +35,24 @@ function openDay(n){
   practice=false
   go('study')
 }
-function markLearned(wholePhase){
-  const p=state.path
-  const next=course[p.done]
-  if(!next || next.phase!==phase)return
+function markLearned(wholePhase,part='main'){
+  const p=state.path,next=course[p.done]
+  if(!next||next.phase!==phase)return
+  const end=wholePhase?course.filter(d=>d.phase===phase).at(-1).day:next.day
   if(wholePhase){
-    const end=course.filter(d=>d.phase===phase).at(-1).day
-    if(!window.confirm(`Đánh dấu đã học ${phases[phase]} từ ngày ${next.day} đến ngày ${end}? Bạn vẫn có thể quay lại làm bài để nhận XP.`))return
-    p.done=end
-  }else{
-    if(day!==next)return
-    p.done++
+    const title=part==='main'?'bài chính':'luyện N5'
+    if(!window.confirm(`Chỉ bỏ qua phần ${title} từ ngày ${next.day} đến ngày ${end}? Phần còn lại vẫn giữ nguyên.`))return
+  }else if(next!==day)return
+  p.skips??={}
+  for(let n=next.day;n<=end;n++){
+    p.skips[n]??={}
+    p.skips[n][part]=true
   }
+  checkDailyUnlock()
   phase=course[Math.min(p.done,89)].phase
-  go('home')
+  dailyRun=false
+  mode=3
+  go(wholePhase||day.day<=p.done?'home':'study')
 }
 function home(){
   const {done,last,streak,best}=state.path
@@ -74,8 +78,8 @@ function home(){
     return `<button class="lesson ${phase===i?'active':''}" onclick="phase=${i};render();document.querySelector('.days').scrollIntoView({block:'nearest'})"><span class="tile">${i+1}</span><span>${name}<small>Ngày ${entries[0].day}–${entries.at(-1).day}</small></span>${icon(3)}</button>`
   }).join('')}</aside>
   <section class="days"><div class="row phase-title"><h2>${phases[phase]}</h2>
-  ${done<90&&next.phase===phase?'<button class="secondary learned" onclick="markLearned(true)">Đã học</button>':''}</div>
-  <p>Bài chính và luyện N5 mỗi ngày đều cần đạt 80%. Bài chính đạt yêu cầu nhận 50 XP.</p>
+  ${done<90&&next.phase===phase?'<button class="secondary learned" onclick="markLearned(true)">Đã học bài chính cả giai đoạn</button>':''}</div>
+  <p>Mỗi phần cần đạt 80% hoặc được đánh dấu đã học. Bài chính đạt yêu cầu nhận 50 XP.</p>
   ${course.filter(d=>d.phase===phase).map(d=>`<button class="lesson ${d.day===done+1?'active':''}" ${d.day>done+1?'disabled':''} onclick="openDay(${d.day})"><span class="tile">${d.day}</span>${d.title}<small>${d.day<=done?(best[d.day]>=80?'✓ '+best[d.day]+'%':'✓ Đã học'):d.day===done+1?'Học ngay':'🔒'}</small></button>`).join('')}</section></div>`
 }
 function heading(){
@@ -101,6 +105,7 @@ function study(){
   }else{
     body=`<div class="focus"><div class="row"><p>Thẻ ${step+1} / ${cards.length}</p>${audioBtn(c.jp)}</div>
     <div class="jp ${type}" lang="ja">${courseText(c)}</div>
+    ${type==='kana'&&!revealed?`<span class="roma kanaReading">${c.vi}</span>`:''}
     ${revealed?`<h2>${c.vi}</h2>`:`<button class="secondary" onclick="revealed=true;render()">${type==='kana'?'Xem cách đọc':'Xem nghĩa'}</button>`}
     <div class="writingSlot">${writingPanel(c)}</div>
     <div class="actions"><button class="secondary" ${step?'':'disabled'} onclick="step--;revealed=false;render()">Thẻ trước</button>
@@ -110,7 +115,7 @@ function study(){
   ${review?'':`<p class="plan">10 phút N5 · 5 phút ôn bài cũ · 15 phút ${type==='kana'?'viết mỗi chữ 5 lần':'nghe và đọc theo'} · 10 phút ${detail?'kể lại nội dung':type==='kana'?'viết lại không nhìn mẫu':'tự đặt câu'} · 5 phút kiểm tra</p>`}
   ${dailyPanel()}
   ${body}
-  ${day.day===state.path.done+1?'<button class="secondary learned" onclick="markLearned(false)">Đã học</button>':''}
+
   <button class="primary endStudy" ${readyLesson()?'':'disabled'} onclick="startQuiz(false)">${review?'Bắt đầu làm bài':'Kiểm tra cuối bài'} ${icon(3)}</button></section>`
 }
 function question(c){
@@ -195,7 +200,7 @@ function result(){
   const pass=day.day<=state.path.done
   return heading()+`<section class="panel"><h2>${quiz.length-errors.length}/${quiz.length} câu đúng · ${grade()}%</h2>
   ${practice?'<p>Đã cập nhật lịch ôn.</p>':dailyStatus()}
-  ${!practice&&!pass?'<button class="secondary learned" onclick="markLearned(false)">Đã học</button>':''}
+
   ${errors.map(t=>`<div class="line">${t.c?audioBtn(t.c.jp):''}<div><b>${t.c?courseText(t.c):t.source.detail.prompt}</b><p>Bạn chọn ${t.choice} · Đáp án đúng là ${t.correct}</p>${t.c?'':passage(t.source,true,true)}</div></div>`).join('')}
   <div class="actions">${!practice&&pass&&day.day<90?'<button class="primary" onclick="openDay(day.day+1)">Ngày tiếp theo</button>':''}
   ${practice?'<button class="secondary" onclick="go(\'home\')">Về lộ trình</button>':'<button class="secondary" onclick="openDay(day.day)">Học lại</button>'}
