@@ -129,7 +129,25 @@ function glyphFeatures(mask){
     const length=Math.hypot(...cells)
     return cells.map(v=>v/length)
   })
-  return {grids,aspect:w/(w+h),size:Math.max(w,h),density:count/(w*h)}
+  const points=[]
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(mask[(top+y)*300+left+x])points.push(Math.round(63*y/h)*64+Math.round(63*x/w))
+  }
+  return {points:[...new Set(points)],grids,aspect:w/(w+h),size:Math.max(w,h),density:count/(w*h)}
+}
+// Symmetric nearest-stroke similarity tolerates local handwriting variations.
+function strokeFit(source,target){
+  let sum=0
+  for(const p of source.points){
+    let best=100
+    for(const q of target.points){
+      const dx=(p%64)-(q%64),dy=(p>>6)-(q>>6)
+      best=Math.min(best,dx*dx+dy*dy)
+      if(!best)break
+    }
+    sum+=Math.max(0,1-best/30)
+  }
+  return sum/source.points.length
 }
 function compareWriting(model,ink){
   const a=glyphFeatures(model),b=glyphFeatures(ink)
@@ -140,7 +158,8 @@ function compareWriting(model,ink){
     features.push(grid.reduce((sum,x,j)=>sum+x*b.grids[i][j],0))
   })
   const logit=features.reduce((sum,x,i)=>sum+x*writingWeights[i],0)
-  const score=Math.floor(100/(1+Math.exp(-logit)))
+  const fit=Math.min(strokeFit(a,b),strokeFit(b,a))-Math.abs(a.aspect-b.aspect)
+  const score=Math.floor(100*Math.max(Math.max(0,fit)**1.12,1/(1+Math.exp(-logit))))
   return {score:features.every(x=>x>.999999)?100:score,hint:'Kiểm tra lại hình dáng và các nét'}
 }
 function updateWriting(){
@@ -169,7 +188,7 @@ function updateWriting(){
   const label=document.querySelector('.penScore')
   label.classList.toggle('passed',passedWriting(key))
   label.textContent=!result?'Viết đạt ít nhất '+writingThreshold+'% cho từng chữ.':
-    result.score+'% · '+(passedWriting(key)?'Đạt':result.hint)
+    result.score+'% · Cần '+writingThreshold+'% · '+(passedWriting(key)?'Đạt':result.hint)
   document.querySelectorAll('.letters button').forEach((btn,i)=>btn.classList.toggle('checked',passedWriting(step+'-'+i)))
   document.querySelector('.nextCard').disabled=!readyCard(step)
   document.querySelector('.endStudy').disabled=!readyLesson()
