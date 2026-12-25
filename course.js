@@ -75,7 +75,7 @@ function home(){
   }).join('')}</aside>
   <section class="days"><div class="row phase-title"><h2>${phases[phase]}</h2>
   ${done<90&&next.phase===phase?'<button class="secondary learned" onclick="markLearned(true)">Đã học</button>':''}</div>
-  <p>Đạt ít nhất 80% để mở ngày tiếp theo và nhận 50 XP.</p>
+  <p>Bài chính và luyện N5 mỗi ngày đều cần đạt 80%. Bài chính đạt yêu cầu nhận 50 XP.</p>
   ${course.filter(d=>d.phase===phase).map(d=>`<button class="lesson ${d.day===done+1?'active':''}" ${d.day>done+1?'disabled':''} onclick="openDay(${d.day})"><span class="tile">${d.day}</span>${d.title}<small>${d.day<=done?(best[d.day]>=80?'✓ '+best[d.day]+'%':'✓ Đã học'):d.day===done+1?'Học ngay':'🔒'}</small></button>`).join('')}</section></div>`
 }
 function heading(){
@@ -184,7 +184,7 @@ function advance(){
   const percent=grade()
   if(!practice){
     p.best[day.day]=Math.max(p.best[day.day]||0,percent)
-    if(percent>=80&&day.day===p.done+1)p.done++
+    checkDailyUnlock()
   }
   if(p.last!==now){p.streak=p.last===now-1?p.streak+1:1;p.last=now}
   go('result')
@@ -192,9 +192,10 @@ function advance(){
 function grade(){return Math.floor(100*quiz.filter(t=>t.choice===t.correct).length/quiz.length)}
 function result(){
   const errors=quiz.filter(t=>t.choice!==t.correct)
-  const pass=grade()>=80
+  const pass=day.day<=state.path.done
   return heading()+`<section class="panel"><h2>${quiz.length-errors.length}/${quiz.length} câu đúng · ${grade()}%</h2>
-  <p>${practice?'Đã cập nhật lịch ôn.':pass?day.day===90?'Bạn đã hoàn thành 90 ngày!':'Đã hoàn thành ngày '+day.day:'Cần đạt 80% để hoàn thành ngày này.'}</p>
+  ${practice?'<p>Đã cập nhật lịch ôn.</p>':dailyStatus()}
+  ${!practice&&!pass?'<button class="secondary learned" onclick="markLearned(false)">Đã học</button>':''}
   ${errors.map(t=>`<div class="line">${t.c?audioBtn(t.c.jp):''}<div><b>${t.c?courseText(t.c):t.source.detail.prompt}</b><p>Bạn chọn ${t.choice} · Đáp án đúng là ${t.correct}</p>${t.c?'':passage(t.source,true,true)}</div></div>`).join('')}
   <div class="actions">${!practice&&pass&&day.day<90?'<button class="primary" onclick="openDay(day.day+1)">Ngày tiếp theo</button>':''}
   ${practice?'<button class="secondary" onclick="go(\'home\')">Về lộ trình</button>':'<button class="secondary" onclick="openDay(day.day)">Học lại</button>'}

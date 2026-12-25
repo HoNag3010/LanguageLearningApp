@@ -314,6 +314,11 @@ function answerN5(i){
   item.answer=item.choices[i]
   state.n5??={}
   state.n5[item.id]=item.answer===item.correct
+  if(dailyRun && runN5.every(t=>t.answer!==undefined)){
+    const best=state.path.dailyBest??={}
+    best[day.day]=Math.max(best[day.day]??0,dailyGrade())
+    checkDailyUnlock()
+  }
   render()
 }
 function renderN5(){
@@ -345,7 +350,7 @@ function renderN5(){
   if(!t){
     app.innerHTML=backBtn+`<section class="panel"><h2>Đúng ${runN5.filter(x=>x.answer===x.correct).length} / ${runN5.length} câu</h2>
     ${bank.map((_,i)=>{const group=runN5.filter(x=>x.s===i);return group.length?`<p>${drills[i]} · ${count(group)} / ${group.length}</p>`:''}).join('')}
-    ${dailyRun?'<button class="primary" onclick="resumeDaily()">Tiếp tục bài ngày '+day.day+'</button>':wrong.length?'<button class="primary" onclick="beginN5(-2)">Ôn câu sai</button>':''}<button onclick="show(4)">Chọn kỹ năng</button></section>`
+    ${dailyRun?dailyResult():wrong.length?'<button class="primary" onclick="beginN5(-2)">Ôn câu sai</button>':''}<button onclick="show(4)">Chọn kỹ năng</button></section>`
     return
   }
   const done=t.answer!==undefined

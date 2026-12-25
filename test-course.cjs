@@ -45,6 +45,13 @@ for(const d of course){
     assert.equal(new Set(item.options).size,item.options.length)
   }
   complete(0)
+  assert.equal(state.path.done,d.day-1)
+  startDaily()
+  for(const item of runN5){
+    answerN5(item.choices.indexOf(item.correct))
+    posN5++
+  }
+  resumeDaily()
   assert.equal(state.path.done,d.day)
 }
 assert.equal(state.path.streak,1)
@@ -226,4 +233,38 @@ for(let n=1;n<=90;n++){
 }
 assert(ids.every(i=>state.n5['2-'+i]))
 console.log('90 daily sets, 809 words, 80 grammar items and return to study passed')
+`)
+localStorage.mochi1='{}'
+session(`
+openDay(1)
+function dailyAttempt(misses){
+  startDaily()
+  for(const item of runN5){
+    answerN5(item.choices.findIndex(v=>posN5<misses?v!==item.correct:v===item.correct))
+    posN5++
+  }
+  render()
+  resumeDaily()
+}
+dailyAttempt(3)
+assert.equal(state.path.dailyBest[1],72)
+assert.equal(state.path.done,0)
+dailyAttempt(2)
+assert.equal(state.path.dailyBest[1],81)
+assert.equal(state.path.done,0)
+`)
+session(`
+openDay(1)
+notebook.hidden=true
+startQuiz(false)
+for(const item of quiz){
+  choose(item.options.indexOf(item.correct))
+  advance()
+}
+assert.equal(state.path.done,1)
+openDay(2)
+markLearned(false)
+assert.equal(state.path.done,2)
+assert.equal(state.path.dailyBest[2],undefined)
+console.log('N5 first, retry, reload and bypass passed')
 `)

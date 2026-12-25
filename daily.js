@@ -114,7 +114,8 @@ function dailyPanel(){
   const all=[...plan.words.map(i=>bank[2][i]),...plan.rules]
   const correct=all.filter(t=>state.n5?.[t.id]).length
   return `<section class="daily"><h2>${plan.review?'Ôn tập':'N5 hôm nay'} · ${plan.words.length} từ và ${plan.rules.length} câu ngữ pháp</h2>
-  <p>Đã trả lời đúng ${correct}/${all.length} · ${plan.review?'Luyện 10 từ ưu tiên câu sai và 8 câu ngữ pháp.':'Học từ, xem ví dụ rồi tự kiểm tra.'}</p>
+  ${dailyStatus()}
+  <p>Kho luyện tập · Đã trả lời đúng ${correct}/${all.length} · ${plan.review?'Luyện 10 từ ưu tiên câu sai và 8 câu ngữ pháp.':'Học từ, xem ví dụ rồi tự kiểm tra.'}</p>
   <details class="memory"><summary>Từ vựng ngày ${day.day}</summary>
   ${plan.words.map(i=>{
     const [jp,kana,vi]=lexicon[i]
@@ -132,4 +133,26 @@ function resumeDaily(){
   dailyRun=false
   mode=3
   go('study')
+}
+
+function checkDailyUnlock(){
+  const p=state.path,n=day.day
+  if(n===p.done+1 && p.best[n]>=80 && p.dailyBest?.[n]>=80)p.done=n
+}
+function dailyGrade(){
+  return Math.floor(100*runN5.filter(t=>t.answer===t.correct).length/runN5.length)
+}
+function dailyStatus(){
+  const n=day.day,p=state.path
+  const format=score=>score==null?'chưa thi':score+'%'+(score>=80?' ✓':'')
+  return `<p><b>Điểm cao nhất</b> · Bài chính ${format(p.best[n])} · N5 ${format(p.dailyBest?.[n])}</p>
+  <p>${p.done>=n?'Ngày này đã hoàn thành.':'Mỗi phần cần đạt ít nhất 80% để mở khóa. Chọn “Đã học” để bỏ qua cả ngày.'}</p>`
+}
+function dailyResult(){
+  const n=day.day,unlocked=state.path.done>=n
+  return `<h2>Luyện N5 ngày ${n} · ${dailyGrade()}%</h2>${dailyStatus()}
+  ${unlocked?'<button class="primary" onclick="dailyRun=false;mode=3;'+(n<90?'openDay(day.day+1)':'go(\'home\')')+'">'+(n<90?'Ngày tiếp theo':'Về lộ trình')+'</button>':''}
+  ${dailyGrade()<80?'<button class="primary" onclick="startDaily()">Luyện lại N5</button>':''}
+  <button class="secondary" onclick="resumeDaily()">Tiếp tục bài ngày ${n}</button>
+  ${unlocked?'':'<button class="secondary learned" onclick="dailyRun=false;mode=3;markLearned(false)">Đã học</button>'}`
 }
