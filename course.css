@@ -89,3 +89,8 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;touch-action:none;curso
 .nums [aria-pressed=true],.options [aria-pressed=true]{outline:2px solid #e45160;background:#fff0ef}
 .reviewItem{border-top:1px solid #eee;padding:18px 0;line-height:1.8}
 .searchN5{font:inherit;width:100%;padding:15px;border:1px solid #dedad7;border-radius:12px}
+.daily{padding:18px;border:1px solid #f4dad3;background:#fff6f2;border-radius:18px;margin:16px 0}
+.daily>.secondary{margin:14px auto 0}
+.daily .entry b{font-size:21px;line-height:1.7}
+.daily .entry span{max-width:45%}
+@media(max-width:600px){.daily{padding:10px}.daily .entry{gap:6px}.daily .entry b{font-size:16px;overflow-wrap:anywhere}}

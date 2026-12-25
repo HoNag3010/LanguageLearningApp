@@ -293,10 +293,15 @@ extendN5()
 const n5Items=bank.flatMap((group,s)=>group.map((item,i)=>Object.assign(item,{s,id:s+'-'+i})))
 let runN5=[],posN5=0
 function beginN5(s){
+  dailyRun=false
   n5View=''
   const history=state.n5||{}
   const sample=(group,n)=>shuffle(group).sort((a,b)=>Number(history[a.id]===true)-Number(history[b.id]===true)).slice(0,n)
   const selected=s===-1?bank.flatMap(g=>sample(g,3)):sample(s===-2?n5Items.filter(t=>history[t.id]===false):bank[s],10)
+  launchN5(selected)
+}
+function launchN5(selected){
+  n5View=''
   runN5=selected.map(t=>({...t,choices:shuffle([t.correct,...shuffle(t.others).slice(0,3)])}))
   posN5=0
   mode=4
@@ -336,21 +341,22 @@ function renderN5(){
     return
   }
   const t=runN5[posN5]
-  const backBtn='<button class="return" onclick="show(4)">‹ Luyện N5</button>'
+  const backBtn=dailyRun?'<button class="return" onclick="resumeDaily()">‹ Về bài ngày '+day.day+'</button>':'<button class="return" onclick="show(4)">‹ Luyện N5</button>'
   if(!t){
     app.innerHTML=backBtn+`<section class="panel"><h2>Đúng ${runN5.filter(x=>x.answer===x.correct).length} / ${runN5.length} câu</h2>
     ${bank.map((_,i)=>{const group=runN5.filter(x=>x.s===i);return group.length?`<p>${drills[i]} · ${count(group)} / ${group.length}</p>`:''}).join('')}
-    ${wrong.length?'<button class="primary" onclick="beginN5(-2)">Ôn câu sai</button>':''}<button onclick="show(4)">Chọn kỹ năng</button></section>`
+    ${dailyRun?'<button class="primary" onclick="resumeDaily()">Tiếp tục bài ngày '+day.day+'</button>':wrong.length?'<button class="primary" onclick="beginN5(-2)">Ôn câu sai</button>':''}<button onclick="show(4)">Chọn kỹ năng</button></section>`
     return
   }
   const done=t.answer!==undefined
   const sound=t.audio||(t.s===8?t.prompt:'')
-  const prompt=t.s===8?'Nghe và chọn lời đáp phù hợp':t.prompt.replace('／','<br><br>')
+  const word=dailyRun&&t.s===2?lexicon[Number(t.id.split('-')[1])]:null
+  const prompt=word&&word[0]!==word[1]?`<ruby>${word[0]}<rt>${word[1]}</rt></ruby>`:t.s===8?'Nghe và chọn lời đáp phù hợp':t.prompt.replace('／','<br><br>')
   app.innerHTML=backBtn+`<h1>${drills[t.s]}</h1><section class="panel">
     <p>Câu ${posN5+1} / ${runN5.length}</p>
     <progress max="${runN5.length}" value="${posN5+1}"></progress>
     ${t.s===5?'<p>Sắp xếp bốn cụm thành câu rồi chọn cụm ở vị trí ★.</p>':''}
-    <div class="n5text" lang="ja">${prompt}</div>
+    <div class="n5text" lang="ja">${prompt}</div>${word?audioBtn(word[1]):''}
     ${sound?audioBtn(sound)+`<details><summary>Xem lời thoại</summary><p lang="ja">${sound}</p></details>`:''}
     <div class="options">${t.choices.map((v,i)=>`<button class="secondary ${done?(v===t.correct?'good':v===t.answer?'bad':''):''}" onclick="answerN5(${i})">${v}</button>`).join('')}</div>
     ${done?`<h2>${t.answer===t.correct?'Chính xác!':'Đáp án đúng là '+t.correct}</h2><p>${t.why}</p>

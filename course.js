@@ -61,7 +61,7 @@ function home(){
   return `<div class="row title"><h1>Lộ trình 90 ngày</h1><div class="stats">🔥 ${last>=today()-1?streak:0} ngày　⭐ ${passed*50} XP · Cấp ${1+Math.floor(passed/10)}</div></div>
   <div class="journey"><p>${done===90?'Hoàn thành lộ trình':'Ngày '+next.day+' · '+phases[next.phase]}</p>
   <h2>${done===90?'おめでとう！':next.title}</h2>
-  <p>${done} / 90 ngày hoàn thành · 30–45 phút mỗi ngày</p>
+  <p>${done} / 90 ngày hoàn thành · Khoảng 45 phút mỗi ngày</p>
   <progress max="90" value="${done}"></progress>
   <div class="actions"><button class="primary" onclick="openDay(${next.day})">${done===90?'Thi lại':done?'Học tiếp':'Bắt đầu học'} ${icon(3)}</button>
   ${due?`<button class="secondary" onclick="startQuiz(true)">Ôn đến hạn · ${due} thẻ</button>`:''}</div></div>
@@ -107,7 +107,8 @@ function study(){
     <button class="secondary nextCard" ${readyCard(step)?'':'disabled'} onclick="step=(step+1)%day.cards.length;revealed=false;render()">${step===cards.length-1?'Xem lại':'Thẻ tiếp'}</button></div></div>`
   }
   return heading()+`<section class="panel study"><h2>${review?'Mục tiêu':'Ghi nhớ'}</h2><p>${day.tip.replace(/(\p{Script=Han}+)\[(.*?)\]/gu,'<ruby>$1<rt>$2</rt></ruby>')}</p>
-  ${review?'':`<p class="plan">5 phút ôn bài cũ · 15 phút ${type==='kana'?'viết mỗi chữ 5 lần':'nghe và đọc theo'} · 10 phút ${detail?'kể lại nội dung':type==='kana'?'viết lại không nhìn mẫu':'tự đặt câu'} · 5 phút kiểm tra</p>`}
+  ${review?'':`<p class="plan">10 phút N5 · 5 phút ôn bài cũ · 15 phút ${type==='kana'?'viết mỗi chữ 5 lần':'nghe và đọc theo'} · 10 phút ${detail?'kể lại nội dung':type==='kana'?'viết lại không nhìn mẫu':'tự đặt câu'} · 5 phút kiểm tra</p>`}
+  ${dailyPanel()}
   ${body}
   ${day.day===state.path.done+1?'<button class="secondary learned" onclick="markLearned(false)">Đã học</button>':''}
   <button class="primary endStudy" ${readyLesson()?'':'disabled'} onclick="startQuiz(false)">${review?'Bắt đầu làm bài':'Kiểm tra cuối bài'} ${icon(3)}</button></section>`
@@ -197,6 +198,7 @@ function result(){
   ${errors.map(t=>`<div class="line">${t.c?audioBtn(t.c.jp):''}<div><b>${t.c?courseText(t.c):t.source.detail.prompt}</b><p>Bạn chọn ${t.choice} · Đáp án đúng là ${t.correct}</p>${t.c?'':passage(t.source,true,true)}</div></div>`).join('')}
   <div class="actions">${!practice&&pass&&day.day<90?'<button class="primary" onclick="openDay(day.day+1)">Ngày tiếp theo</button>':''}
   ${practice?'<button class="secondary" onclick="go(\'home\')">Về lộ trình</button>':'<button class="secondary" onclick="openDay(day.day)">Học lại</button>'}
+  ${!practice?'<button class="secondary" onclick="startDaily()">Ôn N5 ngày '+day.day+'</button>':''}
   ${!practice&&day.day>=21?'<button class="secondary" onclick="beginN5('+dailyN5(day.day)+')">Luyện thêm N5</button>':''}
   ${dueCards().length?'<button class="secondary" onclick="startQuiz(true)">Ôn thẻ đến hạn</button>':''}</div></section>`
 }

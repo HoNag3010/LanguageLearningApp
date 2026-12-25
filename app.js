@@ -29,6 +29,7 @@ function move(n){state.index=(state.index+n+8)%8;back=false;render()}
 function selectLesson(i){state.lesson=i;state.index=0;show(0)}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function show(i){
+dailyRun=false
 n5View=''
 if(i===4)runN5=[]
 if(i===3) courseView='home'

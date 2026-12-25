@@ -2,7 +2,7 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const assert=require('node:assert/strict')
 const localStorage={mochi1:JSON.stringify({known:['花'],saved:['水'],lesson:2,index:1})}
-const source=['curriculum.js','writing-model.js','writing.js','course.js','n5-extra.js','exam.js','n5.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const source=['curriculum.js','writing-model.js','writing.js','course.js','n5-extra.js','exam.js','n5.js','daily.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
 function session(test){
   vm.runInNewContext(source+'\n'+test,{assert,console,setInterval:()=>1,clearInterval:()=>{},localStorage,app:{},notice:{},window:{scrollTo(){}},
     document:{querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})}})
@@ -196,4 +196,34 @@ for(const m of [20,40,30]){
 assert.equal(e.part,3)
 assert(app.innerHTML.includes('/ 67'))
 console.log('Mock timing, answers, reload and expiry passed')
+`)
+session(`
+assert.equal(dayPlans.length,90)
+const initial=dayPlans.slice(0,80)
+const ids=initial.flatMap(p=>p.words)
+assert.equal(ids.length,809)
+assert.equal(new Set(ids).size,809)
+assert(ids.every(i=>lexicon[i]))
+assert.equal(new Set(initial.flatMap(p=>p.rules)).size,80)
+assert.equal(dayPlans.slice(80).flatMap(p=>p.words).join(),ids.join())
+assert.equal(new Set(dayPlans.slice(80).flatMap(p=>p.rules)).size,80)
+state.path.done=90
+show(3)
+for(let n=1;n<=90;n++){
+  openDay(n)
+  assert(app.innerHTML.includes('Luyện N5 ngày '+n+' ·'))
+  const before=notebook
+  startDaily()
+  assert.equal(runN5.length,n>80?18:n>=21&&n<=29?12:11)
+  for(const q of runN5){
+    answerN5(q.choices.indexOf(q.correct))
+    posN5++;render()
+  }
+  assert(app.innerHTML.includes('Tiếp tục bài ngày '+n))
+  resumeDaily()
+  assert.equal(notebook,before)
+  assert.equal(day.day,n)
+}
+assert(ids.every(i=>state.n5['2-'+i]))
+console.log('90 daily sets, 809 words, 80 grammar items and return to study passed')
 `)
