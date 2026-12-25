@@ -29,6 +29,7 @@ function move(n){state.index=(state.index+n+8)%8;back=false;render()}
 function selectLesson(i){state.lesson=i;state.index=0;show(0)}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function show(i){
+n5View=''
 if(i===4)runN5=[]
 if(i===3) courseView='home'
 mode=i;back=false;if(i===1){questions=shuffle(lessons[state.lesson].words);q=score=0;prepare()}render()}
@@ -43,6 +44,7 @@ const u=new SpeechSynthesisUtterance(w==='っ'||w==='ッ'?'きって':w);u.lang=
 const audioBtn=w=>`<button class="circle" aria-label="Nghe phát âm" onclick="event.stopPropagation();speak('${w}')">${icon(5)}</button>`
 const saveBtn=w=>`<button class="circle" aria-label="Lưu từ" aria-pressed="${state.saved.includes(w)}" onclick="event.stopPropagation();toggle('saved','${w}')">${icon(2,state.saved.includes(w))}</button>`
 function render(){
+if(examTimer){clearInterval(examTimer);examTimer=null}
 notice.textContent='';persist()
 const l=lessons[state.lesson], [w,r,v]=current(),known=state.known.includes(w)
 document.querySelectorAll('nav button').forEach((b,i)=>b.className=Number(b.dataset.mode)===mode?'active':'')

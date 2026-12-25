@@ -2,9 +2,9 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const assert=require('node:assert/strict')
 const localStorage={mochi1:JSON.stringify({known:['花'],saved:['水'],lesson:2,index:1})}
-const source=['curriculum.js','writing-model.js','writing.js','course.js','n5.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const source=['curriculum.js','writing-model.js','writing.js','course.js','n5-extra.js','exam.js','n5.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
 function session(test){
-  vm.runInNewContext(source+'\n'+test,{assert,console,localStorage,app:{},notice:{},window:{scrollTo(){}},
+  vm.runInNewContext(source+'\n'+test,{assert,console,setInterval:()=>1,clearInterval:()=>{},localStorage,app:{},notice:{},window:{scrollTo(){}},
     document:{querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})}})
 }
 session(`
@@ -146,7 +146,7 @@ console.log('Shift, scale and missing stroke passed')
 `)
 session(`
 show(4)
-assert.equal(lexicon.length,160)
+assert.equal(lexicon.length,809)
 for(const t of n5Items){
   assert(t.prompt&&t.correct&&t.why&&t.others.length>=2)
   assert(!t.others.includes(t.correct))
@@ -163,4 +163,37 @@ assert.equal(runN5.length,1)
 answerN5(runN5[0].choices.indexOf(runN5[0].correct))
 console.log(n5Items.length,'N5 items passed')
 `)
-session(`show(4);assert(app.innerHTML.includes('27 / 566'))`)
+session(`show(4);assert(app.innerHTML.includes('27 / '+n5Items.length))`)
+session(`
+assert.equal(new Set(lexicon.map(w=>w[0])).size,lexicon.length)
+assert(lexicon.every(([jp,read,vi])=>jp&&read&&vi))
+assert.equal(bank[4].length,80)
+for(let i=0;i<30;i++){
+  const paper=createPaper()
+  assert.equal(paper.map(p=>p.length).join(','),'21,22,24')
+  assert(paper[2].every(t=>t.audio))
+  assert(paper.flat().every(t=>t.choices.includes(t.correct)&&t.choices.length===new Set(t.choices).size))
+}
+show(4)
+openMock()
+startPart()
+examAction(1,true)
+examAction(2)
+`)
+session(`
+show(4)
+openMock()
+const e=state.exam
+assert.equal(e.index,2)
+assert.equal(e.paper[0][0].answer,e.paper[0][0].choices[1])
+for(const m of [20,40,30]){
+  startPart()
+  assert(Math.abs(e.until-Date.now()-m*60000)<10000)
+  e.until=Date.now()-1
+  tickExam()
+  assert.equal(e.until,0)
+}
+assert.equal(e.part,3)
+assert(app.innerHTML.includes('/ 67'))
+console.log('Mock timing, answers, reload and expiry passed')
+`)

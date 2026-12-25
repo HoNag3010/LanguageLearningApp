@@ -169,6 +169,7 @@ const lexicon=`
 覚える おぼえる ghi_nhớ
 `.trim().split('\n').map(row=>row.split(' ').map(s=>s.replaceAll('_',' ')))
 
+lexicon.push(...extraWords.flatMap(group=>group[1]))
 const drills=[
  'Đọc Kanji','Chọn cách viết','Nghĩa của từ','Ngữ cảnh và diễn đạt tương đương',
  'Ngữ pháp','Sắp xếp câu','Đọc và tra thông tin','Nghe hiểu','Phản xạ hội thoại'
@@ -177,8 +178,12 @@ const bank=drills.map(()=>[])
 for(const [i,word] of lexicon.entries()){
   const [jp,kana,vi]=word
   for(const [section,column] of [1,0,2].entries()){
-    const pool=lexicon.filter(w=>w!==word && w[1]!==kana)
-    const alternatives=[...new Set(pool.sort((a,b)=>Math.abs(lexicon.indexOf(a)-i)-Math.abs(lexicon.indexOf(b)-i)).map(w=>w[column]))].slice(0,8)
+    if(section!==2 && jp===kana)continue
+    const alternatives=[]
+    for(let offset=1;alternatives.length<8&&offset<lexicon.length;offset++){
+      const w=lexicon[(i+offset)%lexicon.length]
+      if(w[1]!==kana && w[column]!==word[column] && !alternatives.includes(w[column]) && (section===2 || w[0]!==w[1]))alternatives.push(w[column])
+    }
     bank[section].push({prompt:section===1?kana+' · '+vi:jp,correct:word[column],others:alternatives,why:jp+'（'+kana+'）· '+vi})
   }
 }
@@ -284,9 +289,11 @@ for(const d of course.slice(60,70)){
   const {prompt,options:[correct,...others]}=d.detail
   bank[7].push({prompt,correct,others,audio:d.cards.map(c=>c.jp).join(' '),why:d.cards.map(c=>c.vi).join(' ')})
 }
+extendN5()
 const n5Items=bank.flatMap((group,s)=>group.map((item,i)=>Object.assign(item,{s,id:s+'-'+i})))
 let runN5=[],posN5=0
 function beginN5(s){
+  n5View=''
   const history=state.n5||{}
   const sample=(group,n)=>shuffle(group).sort((a,b)=>Number(history[a.id]===true)-Number(history[b.id]===true)).slice(0,n)
   const selected=s===-1?bank.flatMap(g=>sample(g,3)):sample(s===-2?n5Items.filter(t=>history[t.id]===false):bank[s],10)
@@ -305,6 +312,15 @@ function answerN5(i){
   render()
 }
 function renderN5(){
+  if(n5View==='exam'){
+    app.innerHTML=mockPage()
+    if(state.exam.until){
+      examTimer=setInterval(tickExam,1000)
+      tickExam()
+    }
+    return
+  }
+  if(n5View){app.innerHTML=referencePage();return}
   const record=state.n5||{}
   const wrong=n5Items.filter(t=>record[t.id]===false)
   const count=group=>group.filter(t=>record[t.id]===true).length
@@ -315,7 +331,7 @@ function renderN5(){
     <progress value="${count(n5Items)}" max="${n5Items.length}"></progress>
     <div class="actions"><button class="primary" onclick="beginN5(-1)">Luyện tổng hợp · 27 câu</button>
     ${wrong.length?`<button class="secondary" onclick="beginN5(-2)">Ôn câu sai · ${wrong.length}</button>`:''}</div></div>
-    <section class="days"><h2>Chọn kỹ năng</h2><p>Mỗi lượt tối đa 10 câu, ưu tiên câu chưa làm đúng. Điểm luyện tập không quy đổi sang điểm JLPT.</p>
+    ${examMenu()}<section class="days"><h2>Chọn kỹ năng</h2><p>Mỗi lượt tối đa 10 câu, ưu tiên câu chưa làm đúng. Điểm luyện tập không quy đổi sang điểm JLPT.</p>
     ${drills.map((name,i)=>`<button class="lesson" onclick="beginN5(${i})"><span class="tile">${i+1}</span>${name}<small>${count(bank[i])} / ${bank[i].length}</small></button>`).join('')}</section>`
     return
   }
