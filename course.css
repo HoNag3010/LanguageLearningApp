@@ -78,3 +78,4 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;touch-action:none;curso
 .penScore.passed,.letters .checked{color:#19714d}
 .letters .checked:after{content:'✓';font-size:14px}
 .skipPen{font-size:13px}
+.penTools .aiNote{font-size:13px;margin-top:10px}

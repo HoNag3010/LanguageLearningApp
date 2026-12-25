@@ -2,7 +2,7 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const assert=require('node:assert/strict')
 const localStorage={mochi1:JSON.stringify({known:['花'],saved:['水'],lesson:2,index:1})}
-const source=['curriculum.js','writing.js','course.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const source=['curriculum.js','writing-model.js','writing.js','course.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
 function session(test){
   vm.runInNewContext(source+'\n'+test,{assert,console,localStorage,app:{},notice:{},window:{scrollTo(){}},
     document:{querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})}})
@@ -104,17 +104,34 @@ const sample=new Uint8Array(90000)
 sample.fill(1,30000,30300)
 assert.equal(compareWriting(sample,sample).score,100)
 assert.equal(compareWriting(sample,new Uint8Array(90000)).score,0)
-assert(compareWriting(sample,new Uint8Array(90000).fill(1)).score<80)
+assert(compareWriting(sample,new Uint8Array(90000).fill(1)).score<65)
 openDay(41)
 startQuiz(false)
 assert.equal(courseView,'study')
-notebook.scores.set('0-0',{score:80})
+notebook.scores.set('0-0',{score:65})
 assert(!readyCard(0))
-for(const [i] of targets(day.cards[0]).entries())notebook.scores.set('0-'+i,{score:80})
+for(const [i] of targets(day.cards[0]).entries())notebook.scores.set('0-'+i,{score:65})
 assert(readyCard(0))
-notebook.scores.set('0-0',{score:79})
+notebook.scores.set('0-0',{score:64})
 assert(!readyCard(0))
 toggleWriting()
 assert(readyLesson())
 console.log('Writing score and skip passed')
+`)
+session(`
+function cross(x,y,n){
+  const mask=new Uint8Array(90000)
+  for(let i=0;i<n;i++){
+    mask[(y+i)*300+x+n/2]=1
+    mask[(y+n/2)*300+x+i]=1
+  }
+  return mask
+}
+const ref=cross(40,40,200)
+assert(compareWriting(ref,cross(170,20,100)).score>=65)
+assert(compareWriting(ref,cross(20,85,200)).score>=65)
+const line=new Uint8Array(90000)
+line.fill(1,45050,45250)
+assert(compareWriting(ref,line).score<65)
+console.log('Shift, scale and missing stroke passed')
 `)

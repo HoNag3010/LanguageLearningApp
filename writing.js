@@ -29,6 +29,7 @@ function writingPanel(card){
         <div class="letters" lang="ja">${letters.map((letter,i)=>`<button aria-pressed="${selected===i}" onclick="notebook.selected.set(step,${i});refreshWriting()">${letter}</button>`).join('')}</div>
         <p class="penScore" role="status"></p>
         <label><input type="checkbox" ${notebook.guide?'checked':''} onchange="notebook.guide=this.checked;refreshWriting()"> Hiện chữ mẫu</label>
+        <p class="aiNote">AI chấm hình dáng chữ, tự căn vị trí và kích thước.</p>
         <div class="actions">
           <button class="secondary" onclick="eraseInk(false)">Hoàn tác</button>
           <button class="secondary" onclick="eraseInk(true)">Xóa hết</button>
@@ -80,7 +81,7 @@ function startStroke(event){
   }
 }
 
-const writingThreshold=80
+const writingThreshold=65
 function passedWriting(key){
   return (notebook.scores.get(key)?.score??0)>=writingThreshold
 }
@@ -96,32 +97,51 @@ function writingMask(ctx){
   for(let i=0;i<mask.length;i++)mask[i]=Number(data[4*i+3]>=100)
   return mask
 }
-// Use a summed-area table to allow a small gap between the two outlines.
-function overlap(source,target,radius){
-  const sums=new Int32Array(301*301)
-  for(let y=0;y<300;y++){
-    let row=0
-    for(let x=0;x<300;x++){
-      row+=target[y*300+x]
-      sums[(y+1)*301+x+1]=sums[y*301+x+1]+row
-    }
-  }
-  let hits=0,total=0
-  for(let i=0;i<source.length;i++){
-    if(!source[i])continue
-    total++
+// Crop to the ink bounds. Retain aspect ratio separately from grid density.
+function glyphFeatures(mask){
+  let left=300,top=300,right=-1,bottom=-1,count=0
+  for(let i=0;i<mask.length;i++){
+    if(!mask[i])continue
     const x=i%300,y=Math.floor(i/300)
-    const l=Math.max(0,x-radius),r=Math.min(300,x+radius+1)
-    const t=Math.max(0,y-radius)*301,b=Math.min(300,y+radius+1)*301
-    if(sums[b+r]-sums[b+l]-sums[t+r]+sums[t+l]>0)hits++
+    left=Math.min(left,x)
+    top=Math.min(top,y)
+    right=Math.max(right,x)
+    bottom=Math.max(bottom,y)
+    count++
   }
-  return total?hits/total:0
+  if(!count)return null
+  const w=right-left+1,h=bottom-top+1
+  const grids=[4,8,16].map(n=>{
+    const cells=new Float64Array(n*n)
+    for(let y=0;y<h;y++){
+      for(let x=0;x<w;x++){
+        if(!mask[(top+y)*300+left+x])continue
+        // Split a pixel's area across cells when it crosses a grid line.
+        const x0=x*n/w,x1=(x+1)*n/w,y0=y*n/h,y1=(y+1)*n/h
+        for(let j=Math.floor(y0);j<y1;j++){
+          for(let i=Math.floor(x0);i<x1;i++){
+            cells[j*n+i]+=(Math.min(i+1,x1)-Math.max(i,x0))*
+              (Math.min(j+1,y1)-Math.max(j,y0))
+          }
+        }
+      }
+    }
+    const length=Math.hypot(...cells)
+    return cells.map(v=>v/length)
+  })
+  return {grids,aspect:w/(w+h),size:Math.max(w,h),density:count/(w*h)}
 }
 function compareWriting(model,ink){
-  const coverage=overlap(model,ink,11)
-  const precision=overlap(ink,model,7)
-  // Both measures must reach the threshold.
-  return {coverage,precision,score:Math.floor(100*Math.min(coverage,precision))}
+  const a=glyphFeatures(model),b=glyphFeatures(ink)
+  if(!a||!b||b.size<32)return {score:0,hint:'Viết chữ lớn hơn một chút'}
+  if(Math.abs(a.aspect-b.aspect)>.32 || b.density>.7 && a.density<.5)return {score:0,hint:'Hãy tách rõ các nét'}
+  const features=[1,1-Math.abs(a.aspect-b.aspect)]
+  a.grids.forEach((grid,i)=>{
+    features.push(grid.reduce((sum,x,j)=>sum+x*b.grids[i][j],0))
+  })
+  const logit=features.reduce((sum,x,i)=>sum+x*writingWeights[i],0)
+  const score=Math.floor(100/(1+Math.exp(-logit)))
+  return {score:features.every(x=>x>.999999)?100:score,hint:'Kiểm tra lại hình dáng và các nét'}
 }
 function updateWriting(){
   const svg=document.querySelector('.writingSlot .ink')
@@ -149,7 +169,7 @@ function updateWriting(){
   const label=document.querySelector('.penScore')
   label.classList.toggle('passed',passedWriting(key))
   label.textContent=!result?'Viết đạt ít nhất '+writingThreshold+'% cho từng chữ.':
-    result.score+'% · '+(passedWriting(key)?'Đạt':result.coverage<result.precision?'Còn thiếu nét':'Hãy viết sát mẫu hơn')
+    result.score+'% · '+(passedWriting(key)?'Đạt':result.hint)
   document.querySelectorAll('.letters button').forEach((btn,i)=>btn.classList.toggle('checked',passedWriting(step+'-'+i)))
   document.querySelector('.nextCard').disabled=!readyCard(step)
   document.querySelector('.endStudy').disabled=!readyLesson()
