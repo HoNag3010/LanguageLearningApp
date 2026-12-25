@@ -1,0 +1,120 @@
+const fs=require('node:fs')
+const vm=require('node:vm')
+const assert=require('node:assert/strict')
+const localStorage={mochi1:JSON.stringify({known:['花'],saved:['水'],lesson:2,index:1})}
+const source=['curriculum.js','writing.js','course.js','app.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+function session(test){
+  vm.runInNewContext(source+'\n'+test,{assert,console,localStorage,app:{},notice:{},window:{scrollTo(){}},
+    document:{querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})}})
+}
+session(`
+assert.equal(course.length,90)
+assert.equal(state.known[0],'花')
+assert.equal(state.saved[0],'水')
+openDay(2)
+assert.equal(day.day,1)
+openDay(1)
+notebook.hidden=true;startQuiz(false)
+function complete(misses){
+  for(const item of quiz){
+    choose(item.options.findIndex(o=>misses>0?o!==item.correct:o===item.correct))
+    misses--
+    if(courseView==='quiz'&&quiz[attempt]===item)advance()
+  }
+  assert.equal(courseView,'result')
+  assert(!app.innerHTML.includes('undefined'))
+}
+complete(2)
+assert.equal(state.path.done,0)
+assert.equal(dueCards().length,2)
+startQuiz(true)
+complete(0)
+assert.equal(dueCards().length,0)
+for(const d of course){
+  openDay(d.day)
+  assert.equal(day.day,d.day)
+  for(const c of day.cards){
+    assert(c.jp&&c.vi)
+    assert(!courseText(c).includes('['))
+    if(c.marked)assert(!/\\p{Script=Han}/u.test(c.marked.replace(/\\p{Script=Han}+\\[[^\\]]+\\]/gu,'')),c.jp)
+  }
+  notebook.hidden=true;startQuiz(false)
+  assert.equal(quiz.length,d.size||d.cards.length+Number(!!d.detail))
+  for(const item of quiz){
+    assert(item.options.includes(item.correct))
+    assert.equal(new Set(item.options).size,item.options.length)
+  }
+  complete(0)
+  assert.equal(state.path.done,d.day)
+}
+assert.equal(state.path.streak,1)
+for(const v of Object.values(state.path.due))v.date--
+assert(dueCards().length)
+startQuiz(true)
+complete(1)
+show(0);show(1);show(2);show(3)
+`)
+session(`
+assert.equal(state.path.done,90)
+assert(app.innerHTML.includes('90 / 90'))
+assert.equal(state.lesson,2)
+assert.equal(state.index,1)
+console.log('90 days, progression, spaced review, legacy and reload passed')
+`)
+localStorage.mochi1='{}'
+session(`
+window.confirm=()=>false
+markLearned(true)
+assert.equal(state.path.done,0)
+window.confirm=()=>true
+markLearned(true)
+assert.equal(state.path.done,10)
+assert.equal(phase,1)
+assert.equal(state.path.streak,0)
+assert(app.innerHTML.includes('0 XP'))
+openDay(11)
+markLearned(false)
+assert.equal(state.path.done,11)
+`)
+session(`
+assert.equal(day.day,12)
+phase=0
+assert(home().includes('✓ Đã học'))
+openDay(1)
+notebook.hidden=true;startQuiz(false)
+for(const item of quiz){choose(item.options.indexOf(item.correct));advance()}
+assert.equal(state.path.done,11)
+assert(home().includes('50 XP'))
+assert(home().includes('✓ 100%'))
+console.log('Skip, cancellation, reload and replay passed')
+`)
+session(`
+state.path.done=41
+for(const n of [1,11,41]){
+  openDay(n)
+  assert(app.innerHTML.includes('class="ink"'))
+  notebook.hidden=true
+  render()
+  assert(!app.innerHTML.includes('class="ink"'))
+  assert.equal(state.path.done,41)
+}
+`)
+session(`
+const sample=new Uint8Array(90000)
+sample.fill(1,30000,30300)
+assert.equal(compareWriting(sample,sample).score,100)
+assert.equal(compareWriting(sample,new Uint8Array(90000)).score,0)
+assert(compareWriting(sample,new Uint8Array(90000).fill(1)).score<80)
+openDay(41)
+startQuiz(false)
+assert.equal(courseView,'study')
+notebook.scores.set('0-0',{score:80})
+assert(!readyCard(0))
+for(const [i] of targets(day.cards[0]).entries())notebook.scores.set('0-'+i,{score:80})
+assert(readyCard(0))
+notebook.scores.set('0-0',{score:79})
+assert(!readyCard(0))
+toggleWriting()
+assert(readyLesson())
+console.log('Writing score and skip passed')
+`)

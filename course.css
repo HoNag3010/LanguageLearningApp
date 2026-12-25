@@ -1,0 +1,80 @@
+.journey,.days{background:white;border:1px solid #ebe6e2;padding:26px;border-radius:22px}
+.journey{margin-top:20px;background:#fff1ec url(scene.svg) right bottom/48% auto no-repeat;padding:34px}
+.journey h2{font-size:27px;margin:10px 0}
+.journey progress{display:block;max-width:43%;background:white}
+.journey progress::-webkit-progress-bar{background:white}
+progress::-moz-progress-bar{background:#ef5967}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px;justify-content:center}
+.journey .actions{justify-content:flex-start}
+.stats{font-size:15px;font-weight:bold}
+.path{grid-template-columns:320px 1fr;gap:22px;margin-top:22px}
+.path .tile{background:#f6f4ef;font-size:17px;flex:none}
+.path .active .tile{background:#ef5967;color:white}
+.days .lesson{margin:6px 0;border-bottom:1px solid #f1ece7}
+.days .lesson small{margin-left:auto;white-space:nowrap}
+.days button:disabled{opacity:.68}
+.return{padding:12px 0;color:#bd404f;margin-bottom:12px}
+.return+p{margin-bottom:8px}
+.study{text-align:left}
+.plan{font-size:14px;margin:14px 0;padding:14px;background:#faf8f4;border-radius:10px}
+.focus{text-align:center;background:#fff3ef;border-radius:20px;padding:20px}
+.jp{font-size:clamp(26px,4vw,44px);line-height:1.7;margin:18px auto;font-weight:bold;overflow-wrap:anywhere}
+.jp.kana{font-size:76px}
+.focus>.secondary,.panel>.circle{margin:auto}
+.line{display:flex;align-items:center;text-align:left;gap:15px;padding:14px 0;border-bottom:1px solid #eee;line-height:1.9;font-size:20px}
+.line p{font-size:16px}
+.line .circle{flex:none;background:#fff3ef}
+.panel .actions .primary{margin:0}
+@media(max-width:900px){
+ nav{gap:14px}.brand{margin:0}.lang{display:none}
+ .path{grid-template-columns:1fr}
+ .path aside{display:flex;overflow:auto;gap:8px;padding:8px}
+ .path aside h2,.path aside svg{display:none}
+ .path aside button{width:auto;flex:none}
+ .journey{background-size:40%;padding:22px}
+}
+@media(max-width:650px){
+ nav{height:auto;flex-wrap:wrap;padding-top:12px;gap:0;justify-content:space-between}
+ .brand{width:100%}nav button{padding:12px 2px;font-size:14px}
+ nav svg{display:none}.title{align-items:start;flex-direction:column;gap:0}
+ .journey{background-size:155px}.journey progress{max-width:100%}
+ .journey .actions{align-items:start;flex-direction:column}
+ .journey h2{font-size:22px}.journey p{font-size:14px}
+ .days,.panel{padding:14px}.days .lesson{padding:8px;gap:8px}
+ .tile{width:36px;height:36px}.line{font-size:17px}
+}
+.memory{margin-top:14px;font-size:15px;line-height:1.5;padding:12px 18px;border-radius:14px;background:white}
+.memory summary{cursor:pointer;font-weight:600}
+.memory p{margin-top:10px}
+.phase-title{margin-bottom:10px}
+.phase-title h2{margin:0}
+.learned{white-space:nowrap;color:#b93648;border-color:#ffaeba;background:#fff4f2;padding:10px 16px}
+.study>.learned{margin:20px auto 0}
+.writing{background:white;border-radius:18px;padding:18px;margin:18px auto 0;max-width:700px;text-align:left}
+.writing h2{margin:0}
+.skipPen{color:#b93648;font-size:14px;padding:10px 0}
+.workspace{display:flex;align-items:center;gap:24px;margin-top:12px;justify-content:center}
+.paper{position:relative;flex:none;width:min(48%,300px);aspect-ratio:1;container-type:inline-size;border:1px solid #edaaa3;border-radius:10px;overflow:hidden;background:#fffdf9;user-select:none;-webkit-user-select:none}
+.paper:before,.paper:after{content:"";position:absolute;inset:0 0 50%;border-bottom:1px dashed #eac3bd}
+.paper:after{inset:0 50% 0 0;border-right:1px dashed #eac3bd;border-bottom:0}
+.paper span{display:grid;place-items:center;height:100%;font:400 82cqw/1 "Hiragino Sans","Yu Gothic",sans-serif;color:#e9cecb}
+svg.ink{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:1;fill:none;stroke:#342d47;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.penTools{max-width:285px}
+.penTools .actions{justify-content:flex-start;gap:8px}
+.penTools button,.reopen{font-size:14px;padding:12px}
+.penTools input{accent-color:#ef5967}
+.letters{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.letters button{font-size:24px;padding:6px 10px;background:#f6f4ef}
+.letters [aria-pressed=true]{background:#ffe4df;color:#ae3444}
+.reopen{margin:14px auto}
+@media(max-width:620px){
+.focus,.writing{padding:10px}
+.workspace{flex-direction:column;gap:12px}
+.paper{width:min(100%,280px)}
+.penTools p{font-size:14px}
+}
+.paper canvas{display:block;width:100%;height:100%}
+.penScore{font-weight:bold;color:#a33d4c;margin-bottom:12px}
+.penScore.passed,.letters .checked{color:#19714d}
+.letters .checked:after{content:'✓';font-size:14px}
+.skipPen{font-size:13px}
